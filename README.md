@@ -1,0 +1,27 @@
+# FocusLock (version A)
+
+A stricter app blocker than Stay Focused, built for Eliezer's Samsung S23 Ultra.
+
+## What it does
+- Blocks the apps you choose (Facebook, Instagram, TikTok, YouTube, X, Snapchat by default) during a lock period.
+- **No SOS / emergency unlock button** on the phone — that was the loophole in Stay Focused.
+- **Resists uninstall** via device admin (you must deactivate admin first, which the blocker guards against during a lock).
+- **Checks the real time online** (from an HTTPS server's Date header), so changing the phone clock can't end the lock early. Offline = fails closed (lock stays on).
+- Survives reboots.
+
+## Version A vs B
+This is **version A: strong but recoverable.** If a bug ever traps you, the escape hatch is your **laptop + ADB** (about 15 min of effort — far too much for a 2am scroll urge, but it means a bug can never force a factory reset):
+
+```
+adb shell dpm remove-active-admin com.focuslock.app/.LockAdminReceiver
+adb uninstall com.focuslock.app
+```
+
+Version B (max-lock, no ADB escape) is only to be tested on an **emulator** later, never on the daily phone until proven stable.
+
+## How it's built
+Push to GitHub → GitHub Actions compiles the APK → download `app-debug.apk` from the **latest** release → install on the phone → grant device admin + accessibility → start a lock.
+
+## Setup on the phone (one time)
+1. Install the APK.
+2. Open FocusLock → tap **1** (enable device admin), **2** (enable accessibility), then **3** (start a lock).

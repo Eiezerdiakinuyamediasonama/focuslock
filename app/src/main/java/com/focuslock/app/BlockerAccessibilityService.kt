@@ -105,18 +105,27 @@ class BlockerAccessibilityService : AccessibilityService() {
     }
 
     /**
-     * A Settings page is "dangerous" (could lift the block) if it's the Device admin
-     * list/detail, OR ANY Settings page that features FocusLock by name.
+     * A Settings page is "dangerous" (could lift the block) only if it is one of the
+     * three pages that can actually disable/remove FocusLock:
+     *   - Device admin list/detail  (keyword "device admin")
+     *   - FocusLock app-info        (FocusLock + "uninstall"/"force stop" buttons)
+     *   - FocusLock accessibility detail (FocusLock + our own description text, or the
+     *     standard "control screen / perform actions" permission disclosure)
      *
-     * During a lock there is no legitimate reason to be on a FocusLock-specific
-     * Settings page (app-info, accessibility detail, device-admin detail) — each is a
-     * way to disable or remove it — so we bounce on the name alone. Side effect: the
-     * Settings > Apps LIST (which shows FocusLock among all apps) also bounces during a
-     * lock. That's acceptable for a strict blocker; the rest of Settings stays usable.
+     * We deliberately do NOT bounce on the FocusLock name alone, because Samsung's
+     * Settings home and search surface FocusLock as a recent/suggested item — matching
+     * the name alone was kicking the user out of plain Settings. The Apps LIST and
+     * search stay usable; only the actual danger pages bounce.
      */
     private fun isDangerText(text: String): Boolean {
         if (text.contains("device admin")) return true
-        return text.contains("focuslock") || text.contains("focus lock")
+        val fl = text.contains("focuslock") || text.contains("focus lock")
+        if (!fl) return false
+        if (text.contains("uninstall") || text.contains("force stop")) return true
+        return text.contains("block the apps you chose") ||   // our accessibility description
+            text.contains("watches which app is open") ||     // our accessibility description
+            text.contains("control screen") ||                // standard a11y permission disclosure
+            text.contains("perform actions")
     }
 
     /** Collect visible text + content descriptions from the node tree (bounded). */

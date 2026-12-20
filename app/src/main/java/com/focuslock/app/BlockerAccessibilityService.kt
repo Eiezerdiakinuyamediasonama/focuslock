@@ -90,18 +90,17 @@ class BlockerAccessibilityService : AccessibilityService() {
 
     /**
      * A Settings page is "dangerous" (could lift the block) if it's the Device admin
-     * list/detail, OR it's a FocusLock-specific page offering a way to disable/remove it.
-     * "device admin" alone is enough because that page exists only to toggle admins.
+     * list/detail, OR ANY Settings page that features FocusLock by name.
+     *
+     * During a lock there is no legitimate reason to be on a FocusLock-specific
+     * Settings page (app-info, accessibility detail, device-admin detail) — each is a
+     * way to disable or remove it — so we bounce on the name alone. Side effect: the
+     * Settings > Apps LIST (which shows FocusLock among all apps) also bounces during a
+     * lock. That's acceptable for a strict blocker; the rest of Settings stays usable.
      */
     private fun isDangerText(text: String): Boolean {
         if (text.contains("device admin")) return true
-        if (!text.contains("focuslock") && !text.contains("focus lock")) return false
-        return text.contains("deactivate") ||
-            text.contains("uninstall") ||
-            text.contains("accessibility") ||   // FocusLock's own accessibility toggle page
-            text.contains("turn off") ||
-            text.contains("disable") ||
-            text.contains("force stop")
+        return text.contains("focuslock") || text.contains("focus lock")
     }
 
     /** Collect visible text + content descriptions from the node tree (bounded). */

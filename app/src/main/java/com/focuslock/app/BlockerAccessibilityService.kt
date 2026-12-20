@@ -122,10 +122,11 @@ class BlockerAccessibilityService : AccessibilityService() {
         val fl = text.contains("focuslock") || text.contains("focus lock")
         if (!fl) return false
         if (text.contains("uninstall") || text.contains("force stop")) return true
-        return text.contains("block the apps you chose") ||   // our accessibility description
-            text.contains("watches which app is open") ||     // our accessibility description
-            text.contains("control screen") ||                // standard a11y permission disclosure
-            text.contains("perform actions")
+        // Accessibility DETAIL page: match the standard permission disclosure, which is
+        // on the detail page but NOT in Settings search suggestions (so search stays usable).
+        return text.contains("control screen") ||
+            text.contains("perform actions") ||
+            text.contains("full control")
     }
 
     /** Collect visible text + content descriptions from the node tree (bounded). */

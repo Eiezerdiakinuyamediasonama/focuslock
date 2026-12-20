@@ -46,14 +46,20 @@ class BlockerAccessibilityService : AccessibilityService() {
 
         // 1) Guard any Settings page that could lift the block.
         if (isSettings(pkg)) {
-            // Throttle the (heavier) live scan so content-changed storms can't loop us,
-            // but keep it frequent enough to catch a quick return to the page.
-            val ms = System.currentTimeMillis()
-            if (ms - lastScan < 250) return
-            lastScan = ms
-            if (settingsPageIsDangerous()) {
-                performGlobalAction(GLOBAL_ACTION_HOME)
+            // Fast path: the title/text the screen announces (reliable the moment it opens).
+            val eventText = event.text?.joinToString(" ")?.lowercase() ?: ""
+            var danger = isDangerText(eventText)
+            // Deep path: scan the live window. Always on a new screen (STATE_CHANGED);
+            // throttled on content/window storms so a return via recents is still caught.
+            if (!danger) {
+                val stateChange = type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
+                val ms = System.currentTimeMillis()
+                if (stateChange || ms - lastScan >= 200) {
+                    lastScan = ms
+                    danger = settingsPageIsDangerous()
+                }
             }
+            if (danger) performGlobalAction(GLOBAL_ACTION_HOME)
             return
         }
 
@@ -79,12 +85,20 @@ class BlockerAccessibilityService : AccessibilityService() {
      */
     private fun settingsPageIsDangerous(): Boolean {
         val root = try { rootInActiveWindow } catch (e: Exception) { null } ?: return false
-        val text = collectText(root).lowercase()
+        return isDangerText(collectText(root).lowercase())
+    }
+
+    /**
+     * A Settings page is "dangerous" (could lift the block) if it's the Device admin
+     * list/detail, OR it's a FocusLock-specific page offering a way to disable/remove it.
+     * "device admin" alone is enough because that page exists only to toggle admins.
+     */
+    private fun isDangerText(text: String): Boolean {
+        if (text.contains("device admin")) return true
         if (!text.contains("focuslock") && !text.contains("focus lock")) return false
         return text.contains("deactivate") ||
             text.contains("uninstall") ||
-            text.contains("device admin") ||
-            text.contains("accessibility") ||   // also guard FocusLock's own accessibility toggle page
+            text.contains("accessibility") ||   // FocusLock's own accessibility toggle page
             text.contains("turn off") ||
             text.contains("disable") ||
             text.contains("force stop")

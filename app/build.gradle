@@ -11,14 +11,27 @@ android {
         applicationId "com.focuslock.app"
         minSdk 26
         targetSdk 34
-        versionCode 1
-        versionName "0.1-A"
+        versionCode 2
+        versionName "0.2-A"
+    }
+
+    signingConfigs {
+        // Stable key committed to the repo so every build shares one signature.
+        // That lets future fixes install as an UPDATE over the top (device admin
+        // blocks uninstall, never a same-signature update) — no laptop needed again.
+        debug {
+            storeFile file('focuslock-debug.keystore')
+            storePassword 'focuslock'
+            keyAlias 'focuslock'
+            keyPassword 'focuslock'
+        }
     }
 
     buildTypes {
         debug {
             // version A: debuggable so it can be removed via ADB (the safe escape hatch)
             debuggable true
+            signingConfig signingConfigs.debug
         }
     }
     compileOptions {

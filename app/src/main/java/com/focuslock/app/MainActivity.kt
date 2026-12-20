@@ -61,9 +61,11 @@ class MainActivity : Activity() {
             setTextColor(Color.GRAY)
             textSize = 12f
             setPadding(0, 40, 0, 0)
-            text = "Escape hatch (version A), from your laptop only:\n" +
-                "adb shell dpm remove-active-admin com.focuslock.app/.LockAdminReceiver\n" +
-                "adb uninstall com.focuslock.app"
+            text = "Escape hatch (version A), from your laptop only — if a bug ever traps you:\n" +
+                "1) adb shell settings delete secure enabled_accessibility_services\n" +
+                "2) adb shell am force-stop com.focuslock.app\n" +
+                "3) On phone: Settings > Device admin apps > FocusLock > Deactivate\n" +
+                "4) adb uninstall com.focuslock.app"
         })
 
         setContentView(root)

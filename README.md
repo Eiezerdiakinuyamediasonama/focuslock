@@ -13,9 +13,16 @@ A stricter app blocker than Stay Focused, built for Eliezer's Samsung S23 Ultra.
 This is **version A: strong but recoverable.** If a bug ever traps you, the escape hatch is your **laptop + ADB** (about 15 min of effort — far too much for a 2am scroll urge, but it means a bug can never force a factory reset):
 
 ```
-adb shell dpm remove-active-admin com.focuslock.app/.LockAdminReceiver
+# 1) kill the guard by turning off the accessibility service
+adb shell settings delete secure enabled_accessibility_services
+adb shell am force-stop com.focuslock.app
+# 2) on the phone: Settings > Device admin apps > FocusLock > Deactivate
+# 3) remove it
 adb uninstall com.focuslock.app
 ```
+
+(Note: `dpm remove-active-admin` only works on test-only apps; FocusLock is a
+normal app so tap-install/update keeps working, and the escape above is used instead.)
 
 Version B (max-lock, no ADB escape) is only to be tested on an **emulator** later, never on the daily phone until proven stable.
 

@@ -84,6 +84,7 @@ class BlockerAccessibilityService : AccessibilityService() {
         return text.contains("deactivate") ||
             text.contains("uninstall") ||
             text.contains("device admin") ||
+            text.contains("accessibility") ||   // also guard FocusLock's own accessibility toggle page
             text.contains("turn off") ||
             text.contains("disable") ||
             text.contains("force stop")

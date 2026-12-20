@@ -2,6 +2,7 @@ package com.focuslock.app
 
 import android.accessibilityservice.AccessibilityService
 import android.content.Intent
+import android.provider.Settings
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 
@@ -59,7 +60,7 @@ class BlockerAccessibilityService : AccessibilityService() {
                     danger = settingsPageIsDangerous()
                 }
             }
-            if (danger) performGlobalAction(GLOBAL_ACTION_HOME)
+            if (danger) bounceFromSettings()
             return
         }
 
@@ -70,6 +71,21 @@ class BlockerAccessibilityService : AccessibilityService() {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
             startActivity(i)
         }
+    }
+
+    /**
+     * Leave a dangerous Settings page. We FIRST relaunch Settings at its root with
+     * CLEAR_TASK (so its back stack no longer remembers the blocked page), THEN go home.
+     * Without the reset, Settings reopens on the last page — the blocked one — and
+     * bounces the user repeatedly. Detection is unchanged, so the guard stays just as
+     * strict; only the exit is cleaner.
+     */
+    private fun bounceFromSettings() {
+        try {
+            startActivity(Intent(Settings.ACTION_SETTINGS)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+        } catch (e: Exception) { /* ignore; home still fires */ }
+        performGlobalAction(GLOBAL_ACTION_HOME)
     }
 
     private fun isSettings(pkg: String): Boolean =
